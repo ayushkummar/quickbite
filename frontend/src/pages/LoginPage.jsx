@@ -69,23 +69,7 @@ export function LoginPage() {
     <div className="auth-layout">
       <section className="hero-panel">
         <span className="eyebrow">QuickBite</span>
-        <h1>Order from nearby restaurants without the clutter.</h1>
-        <p>Browse menus, save delivery addresses, pay your way, and track each order in one place.</p>
-
-        <div className="feature-list">
-          <div>
-            <strong>Customer</strong>
-            <p>Browse restaurants, add items to cart, and place orders in minutes.</p>
-          </div>
-          <div>
-            <strong>Restaurant</strong>
-            <p>Menus, availability, and incoming orders stay organized in one flow.</p>
-          </div>
-          <div>
-            <strong>Admin</strong>
-            <p>Manage users, restaurants, and orders from a single dashboard.</p>
-          </div>
-        </div>
+        <h1>Food from nearby restaurants.</h1>
       </section>
 
       <section className="auth-card">
@@ -154,7 +138,7 @@ export function LoginPage() {
         </form>
 
         <div className="demo-box">
-          <p>Quick access</p>
+          <p>Quick login</p>
           <div className="demo-actions">
             <button onClick={() => fillDemo("customer")} type="button">
               Customer
@@ -163,7 +147,6 @@ export function LoginPage() {
               Admin
             </button>
           </div>
-          <small>Use these sample accounts to explore the app quickly.</small>
         </div>
       </section>
     </div>

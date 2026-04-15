@@ -5,24 +5,52 @@ import { api } from "../data/api.js";
 export function AdminPage() {
   const [dashboard, setDashboard] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
   useEffect(() => {
+    let isMounted = true;
+
     api
       .getAdminDashboard()
-      .then(setDashboard)
-      .finally(() => setLoading(false));
+      .then((data) => {
+        if (isMounted) {
+          setDashboard(data);
+        }
+      })
+      .catch((loadError) => {
+        if (isMounted) {
+          setError(loadError.message);
+        }
+      })
+      .finally(() => {
+        if (isMounted) {
+          setLoading(false);
+        }
+      });
+
+    return () => {
+      isMounted = false;
+    };
   }, []);
 
   if (loading) {
     return <div className="card">Loading admin dashboard...</div>;
   }
 
+  if (error) {
+    return <div className="card error-text">{error}</div>;
+  }
+
+  if (!dashboard) {
+    return <div className="card">Admin dashboard is unavailable right now.</div>;
+  }
+
   return (
     <div className="page-stack">
       <SectionHeader
-        description="Keep track of users, restaurants, orders, and overall activity."
+        description="Users, restaurants, orders, and revenue."
         eyebrow="Admin"
-        title="Operations overview"
+        title="Dashboard"
       />
 
       <div className="stats-grid">

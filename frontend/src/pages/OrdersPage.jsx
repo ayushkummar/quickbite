@@ -6,25 +6,46 @@ import { api } from "../data/api.js";
 export function OrdersPage() {
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
   useEffect(() => {
+    let isMounted = true;
+
     api
       .getOrders()
-      .then((data) => setOrders(data.orders))
-      .finally(() => setLoading(false));
+      .then((data) => {
+        if (isMounted) {
+          setOrders(data.orders);
+        }
+      })
+      .catch((loadError) => {
+        if (isMounted) {
+          setError(loadError.message);
+        }
+      })
+      .finally(() => {
+        if (isMounted) {
+          setLoading(false);
+        }
+      });
+
+    return () => {
+      isMounted = false;
+    };
   }, []);
 
   return (
     <div className="page-stack">
       <SectionHeader
-        description="View past orders, payment details, delivery addresses, and courier progress."
+        description="View your current and past orders."
         eyebrow="Orders"
-        title="Track your order history"
+        title="Orders"
       />
 
       {loading ? <div className="card">Loading orders...</div> : null}
+      {error ? <div className="card error-text">{error}</div> : null}
 
-      {!loading && orders.length === 0 ? (
+      {!loading && !error && orders.length === 0 ? (
         <div className="card">No orders yet.</div>
       ) : (
         <div className="list-stack">

@@ -3,39 +3,72 @@ import { Link, useParams } from "react-router-dom";
 import { MapCard } from "../components/MapCard.jsx";
 import { SectionHeader } from "../components/SectionHeader.jsx";
 import { api } from "../data/api.js";
+import { useCart } from "../providers/CartProvider.jsx";
 
 export function RestaurantMenuPage() {
   const { restaurantId } = useParams();
+  const { addItem } = useCart();
   const [restaurant, setRestaurant] = useState(null);
   const [photos, setPhotos] = useState([]);
   const [reviews, setReviews] = useState([]);
   const [menu, setMenu] = useState([]);
-  const [tripadvisorMeta, setTripadvisorMeta] = useState(null);
+  const [cartMessage, setCartMessage] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
   const liveLocationId = restaurantId.replace("tripadvisor-", "");
 
   useEffect(() => {
-    setLoading(true);
-    setError("");
-    setRestaurant(null);
-    setPhotos([]);
-    setReviews([]);
-    setMenu([]);
-    setTripadvisorMeta(null);
+    let isMounted = true;
 
-    api
-      .getTripadvisorRestaurant(liveLocationId)
-      .then((data) => {
-        setRestaurant(data.restaurant);
-        setPhotos(data.photos || []);
-        setReviews(data.reviews || []);
-        setMenu(data.menu || []);
-        setTripadvisorMeta(data.tripadvisor || null);
+    Promise.resolve()
+      .then(() => {
+        if (isMounted) {
+          setLoading(true);
+          setError("");
+          setRestaurant(null);
+          setPhotos([]);
+          setReviews([]);
+          setMenu([]);
+          setCartMessage("");
+        }
+
+        return api.getTripadvisorRestaurant(liveLocationId);
       })
-      .catch((loadError) => setError(loadError.message))
-      .finally(() => setLoading(false));
+      .then((data) => {
+        if (isMounted) {
+          setRestaurant(data.restaurant);
+          setPhotos(data.photos || []);
+          setReviews(data.reviews || []);
+          setMenu(data.menu || []);
+        }
+      })
+      .catch((loadError) => {
+        if (isMounted) {
+          setError(loadError.message);
+        }
+      })
+      .finally(() => {
+        if (isMounted) {
+          setLoading(false);
+        }
+      });
+
+    return () => {
+      isMounted = false;
+    };
   }, [liveLocationId]);
+
+  const handleAddToCart = (item) => {
+    addItem(item, {
+      id: restaurant.id,
+      name: restaurant.name,
+      location: restaurant.location,
+      latitude: restaurant.latitude,
+      longitude: restaurant.longitude,
+      source: restaurant.source,
+    });
+    setCartMessage(`${item.name} added to cart.`);
+  };
 
   if (loading) {
     return <div className="card">Loading restaurant details...</div>;
@@ -57,8 +90,8 @@ export function RestaurantMenuPage() {
             Back to restaurants
           </Link>
         }
-        description={restaurant.description}
-        eyebrow="TripAdvisor Live"
+        description={`${restaurant.cuisine} - ${restaurant.location}`}
+        eyebrow="Menu"
         title={restaurant.name}
       />
 
@@ -90,11 +123,6 @@ export function RestaurantMenuPage() {
               </a>
             ) : null}
           </div>
-          <div className="notice">
-            {restaurant.source === "fallback"
-              ? "This is a Delhi fallback restaurant because the live API is unavailable right now."
-              : "Manual QuickBite menus were removed. This page now shows live TripAdvisor restaurant info only."}
-          </div>
         </div>
       </section>
 
@@ -103,10 +131,6 @@ export function RestaurantMenuPage() {
           <div className="card-body">
             <h3>Quick facts</h3>
             <div className="order-meta-grid">
-              <div className="mini-card">
-                <span>Source</span>
-                <strong>{tripadvisorMeta?.source || "TripAdvisor"}</strong>
-              </div>
               <div className="mini-card">
                 <span>Address</span>
                 <strong>{restaurant.location}</strong>
@@ -138,6 +162,7 @@ export function RestaurantMenuPage() {
         <section className="card">
           <div className="card-body">
             <h3>Menu</h3>
+            {cartMessage ? <p className="status-text">{cartMessage}</p> : null}
             {menu.length ? (
               <div className="menu-grid">
                 {menu.map((item) => (
@@ -147,9 +172,16 @@ export function RestaurantMenuPage() {
                       <h4>{item.name}</h4>
                       <p>{item.description}</p>
                       <div className="menu-item-footer">
-                        <span className="price">₹{item.price}</span>
+                        <span className="price">Rs. {item.price}</span>
                         <span className="category">{item.category}</span>
                       </div>
+                      <button
+                        className="primary-button"
+                        onClick={() => handleAddToCart(item)}
+                        type="button"
+                      >
+                        Add to cart
+                      </button>
                     </div>
                   </div>
                 ))}
@@ -165,7 +197,7 @@ export function RestaurantMenuPage() {
         <div className="card-body">
           <div className="card-row">
             <h3>Photos</h3>
-            <span className="meta-tag">{photos.length ? `${photos.length} images` : "Gallery unavailable"}</span>
+            <span className="meta-tag">{photos.length ? `${photos.length} images` : "No photos"}</span>
           </div>
           {photos.length ? (
             <div className="live-photo-grid">
@@ -177,7 +209,7 @@ export function RestaurantMenuPage() {
               ))}
             </div>
           ) : (
-            <p>No restaurant photos are available for this listing yet.</p>
+            <p>No photos yet.</p>
           )}
         </div>
       </section>
@@ -216,7 +248,7 @@ export function RestaurantMenuPage() {
             <h3>Recent reviews</h3>
             {restaurant.webUrl ? (
               <a href={restaurant.webUrl} rel="noreferrer" target="_blank">
-                Read more on TripAdvisor
+                More reviews
               </a>
             ) : null}
           </div>
@@ -238,7 +270,7 @@ export function RestaurantMenuPage() {
               ))}
             </div>
           ) : (
-            <p>No recent TripAdvisor review excerpts were returned for this listing.</p>
+            <p>No reviews yet.</p>
           )}
         </div>
       </section>

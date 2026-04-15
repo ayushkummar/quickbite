@@ -19,7 +19,6 @@ export function AppShell({ children }) {
           <span className="brand-mark">QB</span>
           <div>
             <strong>QuickBite</strong>
-            <p>Food Delivery</p>
           </div>
         </Link>
 

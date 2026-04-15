@@ -10,25 +10,25 @@ const paymentOptions = [
   {
     id: "razorpay",
     title: "Razorpay",
-    description: "Best for India: cards, UPI, wallets, and netbanking.",
+    description: "Cards, UPI, wallets, and netbanking.",
     currency: "INR",
   },
   {
     id: "stripe",
     title: "Stripe Card",
-    description: "International card support for USD transactions.",
+    description: "Card payment.",
     currency: "USD",
   },
   {
     id: "paypal",
     title: "PayPal",
-    description: "Global checkout for international buyers.",
+    description: "PayPal checkout.",
     currency: "USD",
   },
   {
     id: "cod",
     title: "Cash on Delivery",
-    description: "Simple fallback for local orders.",
+    description: "Pay at delivery.",
     currency: "INR",
   },
 ];
@@ -62,11 +62,16 @@ export function CartPage() {
     try {
       await api.createOrder({
         restaurantId: restaurant.id,
+        restaurantSnapshot: restaurant,
         paymentMethod,
         currency: selectedPayment?.currency,
         deliveryAddress: selectedAddress,
         items: items.map((item) => ({
           menuItemId: item.id,
+          name: item.name,
+          price: item.price,
+          category: item.category,
+          image: item.image,
           quantity: item.quantity,
         })),
       });
@@ -83,7 +88,7 @@ export function CartPage() {
   return (
     <div className="page-stack">
       <SectionHeader
-        description="Choose a saved delivery location, pick a payment rail, and place the order with tracking-ready data."
+        description="Check your items, address, and payment."
         eyebrow="Cart"
         title="Review your order"
       />
@@ -166,9 +171,7 @@ export function CartPage() {
                   />
                   <div>
                     <strong>{option.title}</strong>
-                    <p>
-                      {option.description} {option.currency ? `Pay in ${option.currency}.` : ""}
-                    </p>
+                    <p>{option.description}</p>
                   </div>
                 </label>
               ))}

@@ -23,16 +23,37 @@ export const listOrders = (req, res) => {
 };
 
 export const createOrder = (req, res) => {
-  const { restaurantId, items, deliveryAddress, paymentMethod = "razorpay", currency } = req.body;
+  const {
+    restaurantId,
+    restaurantSnapshot,
+    items,
+    deliveryAddress,
+    paymentMethod = "razorpay",
+    currency,
+  } = req.body;
 
   if (!restaurantId || !Array.isArray(items) || items.length === 0) {
     return res.status(400).json({ message: "A restaurant and at least one item are required." });
   }
 
-  const restaurant = restaurants.find((entry) => entry.id === restaurantId);
+  let restaurant = restaurants.find((entry) => entry.id === restaurantId);
 
   if (!restaurant) {
-    return res.status(404).json({ message: "Restaurant not found." });
+    if (!restaurantSnapshot?.name) {
+      return res.status(404).json({ message: "Restaurant not found." });
+    }
+
+    restaurant = {
+      id: restaurantId,
+      name: restaurantSnapshot.name,
+      description: restaurantSnapshot.description || "",
+      location: restaurantSnapshot.location || "Location unavailable",
+      cuisine: restaurantSnapshot.cuisine || "Restaurant",
+      latitude: Number(restaurantSnapshot.latitude) || 28.6139,
+      longitude: Number(restaurantSnapshot.longitude) || 77.209,
+      source: restaurantSnapshot.source || "snapshot",
+    };
+    restaurants.push(restaurant);
   }
 
   if (
@@ -45,9 +66,22 @@ export const createOrder = (req, res) => {
   }
 
   const normalizedItems = items.map((item, index) => {
-    const menuItem = menuItems.find((entry) => entry.id === item.menuItemId);
+    let menuItem = menuItems.find((entry) => entry.id === item.menuItemId);
 
-    if (!menuItem || menuItem.restaurantId !== restaurantId) {
+    if (!menuItem && item.name && item.price !== undefined) {
+      menuItem = {
+        id: item.menuItemId,
+        restaurantId,
+        name: item.name,
+        description: item.description || "",
+        price: Number(item.price),
+        category: item.category || "Menu",
+        image: item.image || "",
+      };
+      menuItems.push(menuItem);
+    }
+
+    if (!menuItem || menuItem.restaurantId !== restaurantId || !Number.isFinite(Number(menuItem.price))) {
       return null;
     }
 

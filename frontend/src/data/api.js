@@ -11,7 +11,7 @@ function buildUrl(path, query) {
     });
   }
 
-  return `${url.pathname}${url.search}`;
+  return url.origin === window.location.origin ? `${url.pathname}${url.search}` : url.toString();
 }
 
 async function request(path, options = {}) {

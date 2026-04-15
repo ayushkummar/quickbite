@@ -20,7 +20,7 @@ function getDistance(lat1, lon1, lat2, lon2) {
 
 function filterRestaurantsByLocation(restaurants, latitude, longitude, maxDistance = 50) {
   if (!latitude || !longitude) {
-    return restaurants.slice(0, 12);
+    return restaurants;
   }
 
   const sortedRestaurants = restaurants
@@ -33,7 +33,7 @@ function filterRestaurantsByLocation(restaurants, latitude, longitude, maxDistan
   const nearbyRestaurants = sortedRestaurants.filter((restaurant) => restaurant.distance <= maxDistance);
   const fartherRestaurants = sortedRestaurants.filter((restaurant) => restaurant.distance > maxDistance);
 
-  return [...nearbyRestaurants, ...fartherRestaurants].slice(0, 20);
+  return [...nearbyRestaurants, ...fartherRestaurants];
 }
 
 function matchesRestaurantQuery(restaurant, query) {
@@ -86,6 +86,23 @@ function buildRestaurantList(restaurants, req, minimumResults = 12) {
   return mergedRestaurants;
 }
 
+function paginateRestaurants(restaurants, req) {
+  const page = Math.max(Number(req.query.page) || 1, 1);
+  const limit = Math.min(Math.max(Number(req.query.limit) || 12, 1), 24);
+  const start = (page - 1) * limit;
+  const pagedRestaurants = restaurants.slice(start, start + limit);
+
+  return {
+    restaurants: pagedRestaurants,
+    meta: {
+      page,
+      limit,
+      total: restaurants.length,
+      hasMore: start + pagedRestaurants.length < restaurants.length,
+    },
+  };
+}
+
 function enrichRestaurantDetails(restaurant, details = {}, sourceLabel = "TripAdvisor") {
   const mockDetails = getMockDetails(restaurant.id);
   const photos = (details.photos?.length ? details.photos : mockDetails.photos).map((photo, index) => ({
@@ -133,23 +150,27 @@ export const listRestaurants = async (req, res) => {
 
     if (!restaurants.length) {
       const filteredRestaurants = getFallbackCandidates(req);
+      const paged = paginateRestaurants(filteredRestaurants, req);
 
       return res.status(200).json({
-        restaurants: filteredRestaurants,
+        restaurants: paged.restaurants,
         meta: {
+          ...paged.meta,
           source: "fallback",
           fallback: true,
           query: req.query.query || "restaurants",
           location: req.query.location || "New Delhi",
-          message:
-            "No live restaurants were returned, so showing nearby restaurants instead.",
+          message: "Showing nearby restaurants.",
         },
       });
     }
 
+    const paged = paginateRestaurants(buildRestaurantList(restaurants, req, 40), req);
+
     return res.status(200).json({
-      restaurants: buildRestaurantList(restaurants, req),
+      restaurants: paged.restaurants,
       meta: {
+        ...paged.meta,
         source: "tripadvisor",
         query: req.query.query || "restaurants",
         location: req.query.location || "New Delhi",
@@ -157,17 +178,17 @@ export const listRestaurants = async (req, res) => {
     });
   } catch (error) {
     const filteredRestaurants = getFallbackCandidates(req);
+    const paged = paginateRestaurants(filteredRestaurants, req);
 
     return res.status(200).json({
-      restaurants: filteredRestaurants,
+      restaurants: paged.restaurants,
       meta: {
+        ...paged.meta,
         source: "fallback",
         fallback: true,
         query: req.query.query || "restaurants",
         location: req.query.location || "New Delhi",
-        message:
-          error.message ||
-          "Live restaurant data is unavailable right now, so showing nearby restaurants.",
+        message: "Showing nearby restaurants.",
       },
     });
   }
@@ -183,38 +204,44 @@ export const discoverTripadvisorRestaurants = async (req, res) => {
     });
 
     if (!restaurants.length) {
+      const paged = paginateRestaurants(getFallbackCandidates(req), req);
+
       return res.status(200).json({
-        restaurants: getFallbackCandidates(req),
+        restaurants: paged.restaurants,
         meta: {
+          ...paged.meta,
           source: "fallback",
           fallback: true,
           query: req.query.query || "restaurants",
           location: req.query.location || "New Delhi",
-          message:
-            "No live restaurants were returned, so showing default Delhi restaurants instead.",
+          message: "Showing nearby restaurants.",
         },
       });
     }
 
+    const paged = paginateRestaurants(buildRestaurantList(restaurants, req, 40), req);
+
     return res.status(200).json({
-      restaurants: buildRestaurantList(restaurants, req),
+      restaurants: paged.restaurants,
       meta: {
+        ...paged.meta,
         source: "tripadvisor",
         query: req.query.query || "restaurants",
         location: req.query.location || "New Delhi",
       },
     });
   } catch (error) {
+    const paged = paginateRestaurants(getFallbackCandidates(req), req);
+
     return res.status(200).json({
-      restaurants: getFallbackCandidates(req),
+      restaurants: paged.restaurants,
       meta: {
+        ...paged.meta,
         source: "fallback",
         fallback: true,
         query: req.query.query || "restaurants",
         location: req.query.location || "New Delhi",
-        message:
-          error.message ||
-          "Live restaurant data is unavailable right now, so showing default Delhi restaurants.",
+        message: "Showing nearby restaurants.",
       },
     });
   }
@@ -224,7 +251,7 @@ export const getTripadvisorRestaurant = async (req, res) => {
   const fallbackRestaurant = fallbackRestaurants.find((entry) => entry.id === req.params.locationId);
 
   if (fallbackRestaurant) {
-    return res.status(200).json(enrichRestaurantDetails(fallbackRestaurant, {}, "Mock data for demo"));
+    return res.status(200).json(enrichRestaurantDetails(fallbackRestaurant, {}, "QuickBite"));
   }
 
   try {

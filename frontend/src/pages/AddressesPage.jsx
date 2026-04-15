@@ -50,12 +50,12 @@ export function AddressesPage() {
       <SectionHeader
         eyebrow="Delivery"
         title="Saved addresses"
-        description="Add delivery locations with map coordinates so checkout and order tracking know exactly where to send the courier."
+        description="Add or review your delivery locations."
       />
 
       <div className="split-layout">
         <section className="card">
-          <h3>Add address with map</h3>
+          <h3>Add address</h3>
           <form className="form-grid" onSubmit={handleSubmit}>
             <label>
               Label

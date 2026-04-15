@@ -12,6 +12,11 @@ export function buildMapEmbedUrl(latitude, longitude, zoom = 15) {
 
 export function buildTrackingMapUrl(origin, destination, driver) {
   const coordinates = [origin, destination, driver].filter(Boolean);
+
+  if (coordinates.length === 0) {
+    return buildMapEmbedUrl(28.6139, 77.209);
+  }
+
   const lats = coordinates.map((point) => Number(point.latitude));
   const lngs = coordinates.map((point) => Number(point.longitude));
   const left = Math.min(...lngs) - 0.01;
